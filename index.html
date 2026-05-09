@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>員工待辦備忘</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans TC',sans-serif;background:#fafaf8;min-height:100vh}
+#header{background:#1a202c;color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+#header h1{font-family:'DM Serif Display',serif;font-size:20px}
+#header h1 span{color:#f6ad55}
+#sync-status{font-size:11px;display:flex;align-items:center;gap:5px}
+#sync-dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:#68d391}
+#sync-text{color:#68d391}
+#toolbar{background:#fff;padding:10px 14px 12px;border-bottom:1px solid #e2e8f0;display:flex;flex-direction:column;gap:8px}
+.trow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+select,textarea,button{font-family:'Noto Sans TC',sans-serif}
+.sel{font-size:13px;padding:7px 12px;border:1.5px solid #e2e8f0;border-radius:20px;outline:none;background:#fafaf8;color:#1a202c}
+#inp-task{flex:1;font-size:13px;padding:8px 12px;border:1.5px solid #e2e8f0;border-radius:14px;outline:none;background:#fafaf8;color:#1a202c;resize:vertical;min-height:42px;line-height:1.5}
+#btn-add{background:#1a202c;color:#fff;border:none;border-radius:14px;padding:10px 28px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;min-width:90px;flex-shrink:0}
+#columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;padding:14px}
+.col{border-radius:16px;padding:0 10px 12px;min-height:120px;overflow:hidden}
+.col-today{background:#fff5f5;border:1.5px solid #fc8181}
+.col-tomorrow{background:#fffff0;border:1.5px solid #f6e05e}
+.col-later{background:#f0fff4;border:1.5px solid #68d391}
+.col-hdr{display:flex;align-items:center;gap:10px;padding:14px;margin:0 -10px 12px;border-radius:14px 14px 0 0}
+.col-today .col-hdr{background:#fed7d7;border-bottom:1.5px solid #fc8181}
+.col-tomorrow .col-hdr{background:#fefcbf;border-bottom:1.5px solid #f6e05e}
+.col-later .col-hdr{background:#c6f6d5;border-bottom:1.5px solid #68d391}
+.col-dot{width:13px;height:13px;border-radius:50%;flex-shrink:0}
+.col-today .col-dot{background:#e53e3e}
+.col-tomorrow .col-dot{background:#d69e2e}
+.col-later .col-dot{background:#38a169}
+.col-lbl{flex:1;font-size:15px;font-weight:700;letter-spacing:.3px}
+.col-today .col-lbl{color:#e53e3e}
+.col-tomorrow .col-lbl{color:#d69e2e}
+.col-later .col-lbl{color:#38a169}
+.col-cnt{font-size:12px;font-weight:700;padding:3px 11px;border-radius:20px;background:rgba(255,255,255,.7)}
+.col-today .col-cnt{color:#e53e3e}
+.col-tomorrow .col-cnt{color:#d69e2e}
+.col-later .col-cnt{color:#38a169}
+.empty{text-align:center;color:#cbd5e0;font-size:12px;padding:20px 0}
+.tw{position:relative;overflow:hidden;border-radius:10px;margin-bottom:6px}
+.tbg{position:absolute;inset:0;display:flex;align-items:center;padding:0 14px;font-size:12px;font-weight:700;color:#fff;pointer-events:none;z-index:0;opacity:0}
+.tbg-l{background:#e53e3e;justify-content:flex-end}
+.tbg-r{background:#38a169;justify-content:flex-start}
+.tbg-r.is-done{background:#718096}
+.tc{background:#fff;border-radius:10px;padding:7px 10px;position:relative;z-index:1;box-shadow:0 1px 4px rgba(0,0,0,.07);border-left:3px solid transparent;cursor:pointer;user-select:none}
+.col-today .tc{border-left-color:#e53e3e}
+.col-tomorrow .tc{border-left-color:#d69e2e}
+.col-later .tc{border-left-color:#38a169}
+.tc-row{display:flex;align-items:flex-start;gap:6px}
+.tc-chk{font-size:17px;line-height:1;margin-top:1px;flex-shrink:0;cursor:pointer;transition:color .15s}
+.tc-badge{font-size:10px;font-weight:700;padding:1px 6px;border-radius:20px;white-space:nowrap;flex-shrink:0;margin-top:2px}
+.tc-txt{flex:1;font-size:13px;line-height:1.45;word-break:break-all;white-space:pre-wrap;color:#1a202c}
+.tc-txt.crossed{text-decoration:line-through;color:#a0aec0}
+#overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.46);z-index:300;align-items:center;justify-content:center;padding:16px}
+#overlay.open{display:flex}
+#modal{background:#fff;border-radius:20px;padding:24px 20px 20px;width:100%;max-width:400px;box-shadow:0 24px 64px rgba(0,0,0,.22);animation:popIn .22s cubic-bezier(.34,1.56,.64,1)}
+@keyframes popIn{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
+.mlbl{font-size:11px;font-weight:700;color:#718096;margin:12px 0 5px;text-transform:uppercase;letter-spacing:.5px}
+.minp{width:100%;font-size:14px;padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:10px;outline:none;background:#fafaf8;color:#1a202c;resize:none;font-family:'Noto Sans TC',sans-serif}
+.mbtns{display:flex;gap:10px;margin-top:20px}
+.mbtn-c{flex:1;background:#fff;color:#1a202c;border:1.5px solid #e2e8f0;border-radius:10px;padding:10px;font-size:14px;cursor:pointer;font-family:'Noto Sans TC',sans-serif}
+.mbtn-s{flex:1;background:#1a202c;color:#fff;border:none;border-radius:10px;padding:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Noto Sans TC',sans-serif}
+#hint{text-align:center;font-size:11px;color:#a0aec0;padding:4px 0 20px}
+</style>
+</head>
+<body>
+<div id="header">
+  <h1>員工<span>待辦</span>備忘</h1>
+  <div id="sync-status"><span id="sync-dot"></span><span id="sync-text">連線中…</span></div>
+</div>
+<div id="toolbar">
+  <div class="trow">
+    <select id="sel-staff" class="sel">
+      <option value="">選員工</option><option value="不指定">不指定</option>
+      <option>雅文</option><option>雅慧</option><option>瑛嬅</option><option>廖阿姨</option><option>育聖</option><option>小馬</option>
+    </select>
+    <select id="sel-cat" class="sel">
+      <option value="today">今天必須做</option><option value="tomorrow">明天要做</option><option value="later">有空再做</option>
+    </select>
+  </div>
+  <div class="trow">
+    <textarea id="inp-task" placeholder="輸入任務內容… (Shift+Enter 換行)" rows="2"></textarea>
+    <button id="btn-add">＋ 新增</button>
+  </div>
+</div>
+<div id="columns">
+  <div class="col col-today"><div class="col-hdr"><div class="col-dot"></div><span class="col-lbl">今天必須做</span><span class="col-cnt" id="cnt-today">0</span></div><div id="list-today"></div><p class="empty" id="emp-today">暫無任務</p></div>
+  <div class="col col-tomorrow"><div class="col-hdr"><div class="col-dot"></div><span class="col-lbl">明天要做</span><span class="col-cnt" id="cnt-tomorrow">0</span></div><div id="list-tomorrow"></div><p class="empty" id="emp-tomorrow">暫無任務</p></div>
+  <div class="col col-later"><div class="col-hdr"><div class="col-dot"></div><span class="col-lbl">有空再做</span><span class="col-cnt" id="cnt-later">0</span></div><div id="list-later"></div><p class="empty" id="emp-later">暫無任務</p></div>
+</div>
+<p id="hint">← 左滑一次劃線・再滑刪除　☐ 點勾或右滑切換完成　點文字可編輯</p>
+<div id="overlay">
+  <div id="modal">
+    <p style="font-family:'DM Serif Display',serif;font-size:18px;margin-bottom:18px">編輯任務</p>
+    <p class="mlbl">任務內容</p><textarea id="et" class="minp" rows="3"></textarea>
+    <p class="mlbl">員工</p>
+    <select id="es" class="minp"><option value="">未指定</option><option value="不指定">不指定</option><option>雅文</option><option>雅慧</option><option>瑛嬅</option><option>廖阿姨</option><option>育聖</option><option>小馬</option></select>
+    <p class="mlbl">類別</p>
+    <select id="ec" class="minp"><option value="today">今天必須做</option><option value="tomorrow">明天要做</option><option value="later">有空再做</option></select>
+    <div class="mbtns"><button class="mbtn-c" id="btn-cancel">取消</button><button class="mbtn-s" id="btn-save">儲存</button></div>
+  </div>
+</div>
+<script>
+const API="https://script.google.com/macros/s/AKfycbyJoBcLl4c34WjWT5oF5wjeG2FvcXmhBoJwu4-rbJpIlJnnWas2ginaNCPcHi8aOjhyWw/exec";
+const POLL=5000;
+const BADGE={雅文:{bg:"#ebf8ff",color:"#2b6cb0"},雅慧:{bg:"#f0fff4",color:"#276749"},瑛嬅:{bg:"#fff5f5",color:"#c53030"},廖阿姨:{bg:"#fffff0",color:"#b7791f"},育聖:{bg:"#faf5ff",color:"#6b46c1"},小馬:{bg:"#fff8f1",color:"#c05621"}};
+const ACCENT={today:"#e53e3e",tomorrow:"#d69e2e",later:"#38a169"};
+let tasks=[],editId=null,saving=false;
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function setSync(s,msg){const dot=document.getElementById("sync-dot"),txt=document.getElementById("sync-text"),c=s==="ok"?"#68d391":s==="saving"?"#f6ad55":"#fc8181";dot.style.background=c;txt.style.color=c;txt.textContent=msg||(s==="ok"?"已同步":s==="saving"?"同步中…":"同步失敗");}
+async function load(){try{const r=await fetch(API+"?t="+Date.now()),d=await r.json();if(d.ok){tasks=d.tasks||[];render();setSync("ok");}}catch{setSync("error");}}
+async function save(next){saving=true;tasks=next;render();setSync("saving");try{const r=await fetch(API,{method:"POST",body:JSON.stringify({action:"save",tasks:next})}),d=await r.json();d.ok?setSync("ok"):setSync("error","儲存失敗");}catch{setSync("error","儲存失敗");}finally{saving=false;}}
+setInterval(()=>{if(!saving)load();},POLL);
+load();
+function render(){["today","tomorrow","later"].forEach(cat=>{const list=document.getElementById("list-"+cat),empty=document.getElementById("emp-"+cat),cnt=document.getElementById("cnt-"+cat),items=tasks.filter(t=>t.cat===cat);cnt.textContent=items.length;empty.style.display=items.length?"none":"block";list.innerHTML="";items.forEach(t=>list.appendChild(makeCard(t,cat)));});}
+function makeCard(task,cat){const accent=ACCENT[cat],badge=BADGE[task.staff],crossed=task.done||task.pendingDelete,wrap=document.createElement("div");wrap.className="tw";const bgL=document.createElement("div");bgL.className="tbg tbg-l";bgL.textContent=task.pendingDelete?"← 確定刪除":"← 刪除";const bgR=document.createElement("div");bgR.className="tbg tbg-r"+(task.done?" is-done":"");bgR.textContent=(task.done?"取消完成":"完成")+" →";const tc=document.createElement("div");tc.className="tc";const chk=document.createElement("span");chk.className="tc-chk";chk.textContent=t
